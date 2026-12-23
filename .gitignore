@@ -18,4 +18,5 @@ dist/
 
 # Local training outputs and checkpoints
 work_dirs/
+smoke_results/
 *.pth
