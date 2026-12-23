@@ -280,10 +280,21 @@ class CPD_CascadeRoIHead(BaseRoIHead):
         if epoch >= self.start_distill_train and self.loss_distill is not None:
             labels = torch.concat([res.pos_gt_labels for res in sampling_results], dim = 0)
 
+            # SamplingResult.num_pos/num_neg use max(count, 1) as a divide-by-
+            # zero guard. They are therefore not the actual mask lengths when
+            # a stage has no positive or no negative sampled proposals. The
+            # RoI features are ordered as [pos_priors, neg_priors], so derive
+            # the mask from the actual sampled tensors instead.
             pos_mask = torch.cat([
                 torch.cat([
-                    torch.ones(res.num_pos if res.num_gts != 0 else 0, dtype=torch.bool, device=rois.device),
-                    torch.zeros(res.num_neg, dtype=torch.bool, device=rois.device)
+                    torch.ones(
+                        res.pos_priors.shape[0],
+                        dtype=torch.bool,
+                        device=rois.device),
+                    torch.zeros(
+                        res.neg_priors.shape[0],
+                        dtype=torch.bool,
+                        device=rois.device)
                 ]) for res in sampling_results
             ])
             
